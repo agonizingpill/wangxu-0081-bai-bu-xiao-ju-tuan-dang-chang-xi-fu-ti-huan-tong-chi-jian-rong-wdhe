@@ -11,8 +11,25 @@ def seed(conn):
         "('COAT-RED','BRICK-RED','LONG-COAT',90,168,3,true),('COAT-WIDE','INK-BLUE','LONG-COAT',114,182,1,false) "
         "ON CONFLICT DO NOTHING"
     )
-    conn.execute(  "INSERT INTO current_wardrobe(role,outfit) VALUES "
-                 "('ROLE-SAGE','COAT-OLD'),('ROLE-HERALD','COAT-J5') ON CONFLICT DO NOTHING")
+    conn.execute(
+        "INSERT INTO current_wardrobe(role,outfit) VALUES "
+        "('ROLE-SAGE','COAT-OLD'),('ROLE-HERALD','COAT-J5') ON CONFLICT DO NOTHING"
+    )
+    # Hidden snap tiers: position 1 is the tightest notch marked by the tag.
+    conn.execute(
+        "INSERT INTO garment_snap_positions(outfit,position,chest_cm) VALUES "
+        "('COAT-OLD',1,89),('COAT-OLD',2,92),"
+        "('COAT-GOOD',1,90),('COAT-GOOD',2,93),('COAT-GOOD',3,96),"
+        "('COAT-J5',1,90),('COAT-J5',2,92),"
+        "('COAT-RED',1,90),"
+        "('COAT-WIDE',1,114),('COAT-WIDE',2,118) "
+        "ON CONFLICT (outfit,position) DO NOTHING"
+    )
+    conn.execute(
+        "INSERT INTO garment_snap_state(outfit,current_position) "
+        "SELECT outfit, min(position) FROM garment_snap_positions "
+        "GROUP BY outfit ON CONFLICT (outfit) DO NOTHING"
+    )
     for i in range(22):
         accepted=i<11
         items=(i%4,i%5,2+i%3,True,True,True) if accepted else (11+i%9,10+i%10,i%2,i%3==0,i%4==0,i%5==0)

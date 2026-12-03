@@ -1,6 +1,6 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from psycopg.errors import ForeignKeyViolation, UniqueViolation
+from psycopg.errors import DeadlockDetected, ForeignKeyViolation, SerializationFailure, UniqueViolation
 
 
 class DomainError(Exception):
@@ -19,7 +19,16 @@ async def write_conflict(_request: Request, exc: Exception):
     return JSONResponse(status_code=409, content={"detail": detail})
 
 
+async def retryable_conflict(_request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": "Concurrent wardrobe operation conflicted; retry the same request"},
+    )
+
+
 def install(app):
     app.add_exception_handler(DomainError, domain_error)
     app.add_exception_handler(ForeignKeyViolation, write_conflict)
     app.add_exception_handler(UniqueViolation, write_conflict)
+    app.add_exception_handler(DeadlockDetected, retryable_conflict)
+    app.add_exception_handler(SerializationFailure, retryable_conflict)
